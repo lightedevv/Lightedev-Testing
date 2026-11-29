@@ -47,7 +47,7 @@ svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-widt
 .grain { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: .09; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 
 .portrait { position: fixed; z-index: 2; right: 0; top: 0; width: min(66vw, 1100px); height: 100svh; pointer-events: none; transition: opacity .2s linear; }
-.portrait i { position: absolute; inset: 0; background: transparent url('https://ibb.co/xqbGRN4K') 78% 100% / auto 92% no-repeat;
+.portrait i { position: absolute; inset: 0; background: transparent var(--angel-url, url('angel.png')) 78% 100% / auto 92% no-repeat;
   -webkit-mask-image: radial-gradient(ellipse 60% 70% at 72% 55%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 60% 70% at 72% 55%, #000 55%, transparent 100%); transition: transform .5s ease-out; }
 .portrait::after { content: ""; position: absolute; inset: auto 0 0 0; height: 35%; background: linear-gradient(transparent, var(--bg)); }
 
@@ -112,7 +112,7 @@ main { position: relative; z-index: 3; }
 
 .invite { display: block; max-width: 760px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: rgba(18,20,26,.85); transition: transform .3s, border-color .3s, box-shadow .3s; }
 .invite:hover { transform: translateY(-4px); border-color: rgba(223,227,234,.4); box-shadow: 0 20px 60px rgba(0,0,0,.55); }
-.inv-banner { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.inv-banner { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, #161922 0%, #0b0d12 100%); }
 .inv-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; display: block; }
 .inv-body { position: relative; display: flex; align-items: flex-start; gap: 16px; padding: 0 clamp(16px, 3vw, 28px) 22px; flex-wrap: wrap; }
 .inv-icon { width: 82px; height: 82px; border-radius: 20px; border: 5px solid rgba(18,20,26,1); margin-top: -34px; object-fit: cover; background: #1a1c22; flex: none; }
@@ -249,11 +249,11 @@ dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(5px); }
   <section class="sec" id="servidor" aria-labelledby="hServ">
     <div class="giant" aria-hidden="true">SERVIDOR</div>
     <div class="in">
-      <h2 class="title rv" id="hServ">Meu servidor</h2>
+      <h2 class="title rv" id="hServ">Lobão</h2>
       <a class="invite rv d1" href="https://discord.gg/clube-meia-noite-1186063021051748352" target="_blank" rel="noopener">
-        <span class="inv-banner"><img src="https://ibb.co/cK821zvY" alt="Banner do servidor Clube Meia Noite" loading="lazy"></span>
+        <span class="inv-banner"><img id="bannerImg" src="server-banner.jpg" alt="Banner do servidor Clube Meia Noite"></span>
         <span class="inv-body">
-          <img class="inv-icon" src="https://ibb.co/qFcFn7fY" alt="Ícone do servidor Clube Meia Noite" width="82" height="82" loading="lazy">
+          <img class="inv-icon" id="iconImg" src="server-icon.jpg" alt="Ícone do servidor Clube Meia Noite" width="82" height="82">
           <span class="inv-txt"><strong>🌙 Clube Meia Noite</strong><em>Servidor oficial de suporte do Lobão App</em></span>
           <span class="inv-btn">Entrar no servidor <svg class="i" viewBox="0 0 18 18" width="14" height="14"><path d="M5 13L13 5M6 5h7v7"/></svg></span>
         </span>
@@ -294,6 +294,23 @@ dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(5px); }
   root.classList.add('js');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* Troque aqui pelos links diretos (i.ibb.co/...) ou arquivos locais */
+  const ASSETS = {
+    angel: 'angel.png',
+    banner: 'server-banner.jpg',
+    icon: 'server-icon.jpg'
+  };
+  const portraitImg = $('#portraitImg');
+  const testAngel = new Image();
+  testAngel.onload = () => { portraitImg.style.setProperty('--angel-url', `url("${ASSETS.angel}")`); };
+  testAngel.src = ASSETS.angel;
+
+  const bannerImg = $('#bannerImg'), iconImg = $('#iconImg');
+  if (bannerImg && ASSETS.banner) bannerImg.src = ASSETS.banner;
+  if (iconImg && ASSETS.icon) iconImg.src = ASSETS.icon;
+  bannerImg?.addEventListener('error', () => { bannerImg.style.display = 'none'; });
+  iconImg?.addEventListener('error', () => { iconImg.style.display = 'none'; });
+
   const toastEl = $('#toast'); let tt;
   const toast = m => { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2600); };
 
@@ -322,11 +339,10 @@ dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(5px); }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   /* portrait parallax */
-  const img = $('#portraitImg');
   if (!reduced && matchMedia('(pointer: fine)').matches) {
     addEventListener('pointermove', e => {
       const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-      img.style.transform = `translate(${-x * 14}px, ${-y * 10}px) scale(1.03)`;
+      portraitImg.style.transform = `translate(${-x * 14}px, ${-y * 10}px) scale(1.03)`;
     });
   }
 
