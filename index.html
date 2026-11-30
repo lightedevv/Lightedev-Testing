@@ -1066,7 +1066,7 @@ dialog::backdrop {
 
   <div class="right">
 
-    <button class="ib" id="btnMusic" aria-pressed="false" aria-label="Tocar música: 333, Matuê">
+    <button class="ib" id="btnMusic" aria-pressed="false" aria-label="Tocar música: The Perfect Girl">
       <svg class="i" viewBox="0 0 18 18">
         <path d="M7 13.5V4l7-1.5V11"/>
         <circle cx="5" cy="13.5" r="2"/>
@@ -1365,10 +1365,9 @@ dialog::backdrop {
 
 <footer>
   <span>Lightedev</span>
-  <span>Música: 333 · Matuê</span>
 </footer>
 
-<audio id="aud" src="musica.mp3" preload="none" loop></audio>
+<audio id="aud" src="musica.mp3" preload="auto" loop></audio>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1387,10 +1386,6 @@ dialog::backdrop {
     <a href="#stack">Stack</a>
     <a href="#servidor">Servidor</a>
     <a href="#contato">Contato</a>
-
-    <a class="small" href="https://youtu.be/aq-DH4iwviE" target="_blank" rel="noopener">
-      Ouvir 333 no YouTube ↗
-    </a>
 
   </div>
 </dialog>
@@ -1552,10 +1547,12 @@ dialog::backdrop {
     }
   });
 
-  /* MUSIC */
+  /* MUSIC — THE PERFECT GIRL */
 
   const aud = $('#aud');
   const bm = $('#btnMusic');
+
+  aud.volume = 0.25;
 
   const setPlaying = playing => {
     bm.classList.toggle('on',playing);
@@ -1563,10 +1560,40 @@ dialog::backdrop {
 
     bm.setAttribute(
       'aria-label',
-      (playing ? 'Pausar' : 'Tocar')+' música: 333, Matuê'
+      (playing ? 'Pausar' : 'Tocar')+' música: The Perfect Girl'
     );
   };
 
+  const playMusic = async () => {
+    try {
+      await aud.play();
+      setPlaying(true);
+      return true;
+    } catch {
+      setPlaying(false);
+      return false;
+    }
+  };
+
+  // Tenta iniciar automaticamente ao abrir a página.
+  playMusic();
+
+  // Caso o navegador bloqueie, tenta novamente na primeira interação.
+  const activateMusic = async event => {
+    if (event.target.closest('#btnMusic')) return;
+
+    const success = await playMusic();
+
+    if (success) {
+      document.removeEventListener('pointerdown',activateMusic);
+      document.removeEventListener('keydown',activateMusic);
+    }
+  };
+
+  document.addEventListener('pointerdown',activateMusic);
+  document.addEventListener('keydown',activateMusic);
+
+  // Controlo manual pelo botão de música.
   bm.addEventListener('click',async () => {
     if (!aud.paused) {
       aud.pause();
@@ -1574,18 +1601,19 @@ dialog::backdrop {
       return;
     }
 
-    try {
-      await aud.play();
-      setPlaying(true);
-    } catch {
-      setPlaying(false);
-      toast('musica.mp3 não foi encontrado. Ouça pelo link no menu.');
+    const success = await playMusic();
+
+    if (!success) {
+      toast('Não foi possível reproduzir musica.mp3.');
     }
   });
 
-  aud.addEventListener('ended',() => setPlaying(false));
-
+  aud.addEventListener('play',() => setPlaying(true));
   aud.addEventListener('pause',() => setPlaying(false));
+
+  aud.addEventListener('error',() => {
+    setPlaying(false);
+  });
 
   /* PARTICLES — OPTIMIZED */
 
